@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d12">
+  <meta name="description" content="AI Vision — Real-time Dual-GPU object detection, OCR, face recognition, color extraction, and scene understanding.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="AI Vision">
+  <title>AI Vision</title>
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" href="/static/icons/icon-192.png?v=2">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png?v=2">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="orb orb-amber-primary"></div>
+    <div class="orb orb-amber-secondary"></div>
+    <div class="orb orb-violet-primary"></div>
+    <div class="orb orb-violet-secondary"></div>
+  </div>
+
+  <div class="app-shell glass-container">
+    <header class="top-navbar glass-pill">
+      <a href="#analyze" class="nav-brand" data-nav-target="analyze">
+        <span class="brand-icon" aria-hidden="true">🔮</span>
+        <span class="brand-title">AI Vision</span>
+      </a>
+
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button type="button" class="nav-tab" data-tab="home" aria-controls="view-home">Home</button>
+        <button type="button" class="nav-tab" data-tab="library" aria-controls="view-library">Library</button>
+        <button type="button" class="nav-tab active" data-tab="analyze" aria-controls="view-analyze" aria-current="page">Analyze</button>
+        <button type="button" class="nav-tab" data-tab="settings" aria-controls="view-settings">Settings</button>
+        <button type="button" class="nav-tab" data-tab="profile" aria-controls="view-profile">Profile</button>
+      </nav>
+
+      <div class="gpu-status-badge glass-pill" id="gpuStatusBadge" role="status" aria-live="polite">
+        <span class="status-dot" id="gpuStatusDot" aria-hidden="true"></span>
+        <span class="gpu-status-text" id="gpuStatusText">Dual-GPU: RTX 4050 (CUDA) + iGPU</span>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- HOME VIEW -->
+      <section id="view-home" class="tab-view" data-view="home" hidden>
+        <div class="view-container">
+          <div class="home-hero glass-panel">
+            <div class="home-hero-copy">
+              <span class="hero-eyebrow">Obsidian Sunset Vision Engine</span>
+              <h1 class="view-title">Welcome to AI Vision</h1>
+              <p class="view-subtitle">Real-time YOLOv8 object detection, scene reasoning, optical character recognition, color profiling, and local face matching powered by Dual-GPU acceleration.</p>
+            </div>
+            <div class="home-hero-actions">
+              <button type="button" class="glass-btn glass-btn-amber" id="quickStartAnalyzeBtn">Open Live Analyzer</button>
+              <button type="button" class="glass-btn" id="quickUploadHomeBtn">Upload Image</button>
+              <button type="button" class="glass-btn" id="quickOpenLibraryBtn">Browse Library</button>
+            </div>
+          </div>
+
+          <div class="stats-grid" aria-label="Quick Statistics">
+            <article class="stat-card glass-panel">
+              <span class="stat-label">Total Scans</span>
+              <strong class="stat-value" id="statTotalScans">0</strong>
+              <span class="stat-meta">Saved in local library</span>
+            </article>
+            <article class="stat-card glass-panel">
+              <span class="stat-label">Known Faces</span>
+              <strong class="stat-value" id="statKnownFaces">0</strong>
+              <span class="stat-meta">Enrolled in known_faces/</span>
+            </article>
+            <article class="stat-card glass-panel">
+              <span class="stat-label">Avg Confidence</span>
+              <strong class="stat-value" id="statAvgConfidence">0%</strong>
+              <span class="stat-meta">Across recent detections</span>
+            </article>
+            <article class="stat-card glass-panel">
+              <span class="stat-label">Compute Pipeline</span>
+              <strong class="stat-value" id="statGpuMode">CUDA</strong>
+              <span class="stat-meta" id="statGpuDetail">RTX 4050 + iGPU</span>
+            </article>
+          </div>
+
+          <section class="home-recent-section glass-panel">
+            <div class="section-header-bar">
+              <h2 class="section-title">Recent Scans</h2>
+              <button type="button" class="glass-chip-btn" id="viewAllScansBtn">View All</button>
+            </div>
+            <div class="recent-scans-grid" id="recentScansGrid">
+              <div class="empty-state" id="recentScansEmpty">
+                <p>No recent scans yet. Capture a frame or upload an image in the Analyze tab.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- LIBRARY VIEW -->
+      <section id="view-library" class="tab-view" data-view="library" hidden>
+        <div class="view-container">
+          <div class="library-section glass-panel">
+            <div class="section-header-bar">
+              <div>
+                <h1 class="view-title">Scan Library</h1>
+                <p class="view-subtitle">Browse, inspect, or remove saved vision analyses.</p>
+              </div>
+              <div class="section-header-actions">
+                <input type="search" id="librarySearchInput" class="glass-input library-search" placeholder="Search scans by label or tag..." aria-label="Search past scans">
+                <button type="button" class="glass-btn" id="refreshLibraryBtn">Refresh</button>
+              </div>
+            </div>
+
+            <div class="library-scans-grid" id="libraryScansGrid">
+              <div class="empty-state" id="libraryScansEmpty">
+                <p>Your scan library is empty.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="managed-faces-section glass-panel">
+            <div class="section-header-bar">
+              <div>
+                <h2 class="section-title">Managed Faces</h2>
+                <p class="view-subtitle">Identities stored in <code>known_faces/</code> for local facial recognition.</p>
+              </div>
+              <button type="button" class="glass-btn glass-btn-amber" id="libraryAddFaceBtn">+ Add Face</button>
+            </div>
+
+            <div class="managed-faces-grid" id="managedFacesGrid">
+              <div class="empty-state" id="managedFacesEmpty">
+                <p>No enrolled faces found in known_faces/.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ANALYZE VIEW -->
+      <section id="view-analyze" class="tab-view active" data-view="analyze">
+        <div class="analyze-layout">
+          <!-- Left Panel (60% width) -->
+          <section class="analyze-left glass-panel" aria-label="Vision Viewport">
+            <div class="viewport-topbar">
+              <div class="live-status-group">
+                <span class="live-badge glass-pill" id="liveBadge">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="liveBadgeText">● LIVE</span>
+                </span>
+                <span class="fps-badge glass-pill" id="fpsBadge">30 FPS LOCKED</span>
+              </div>
+
+              <div class="camera-switcher-wrap">
+                <label for="cameraSelect" class="sr-only">Camera Switcher</label>
+                <select id="cameraSelect" class="glass-select" aria-label="Camera Switcher">
+                  <option value="">Default Camera</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="viewport-stage" id="viewportStage">
+              <video id="webcamVideo" class="viewport-media" autoplay playsinline muted></video>
+              <img id="uploadedImage" class="viewport-media" alt="Uploaded analysis preview" hidden>
+              <canvas id="overlayCanvas" class="overlay-canvas" aria-label="YOLOv8 Detection Overlay"></canvas>
+
+              <div class="viewport-placeholder" id="viewportPlaceholder">
+                <span class="placeholder-icon" aria-hidden="true">📹</span>
+                <p class="placeholder-title">Camera Feed Ready</p>
+                <p class="placeholder-subtitle">Allow camera access or upload a photo to begin detection</p>
+              </div>
+
+              <div class="analyze-loader" id="analyzeLoader" hidden role="status" aria-live="polite">
+                <div class="loader-spinner" aria-hidden="true"></div>
+                <span>Running Deep Vision Analysis...</span>
+              </div>
+            </div>
+
+            <div class="viewport-actions">
+              <input type="file" id="photoUploadInput" accept="image/*" hidden>
+              <button type="button" id="uploadPhotoBtn" class="glass-btn glass-btn-pill">Upload Photo</button>
+              <button type="button" id="captureAnalyzeBtn" class="glass-btn glass-btn-pill glass-btn-amber">Capture &amp; Deep Analyze</button>
+              <button type="button" id="captureAiDescribeBtn" class="glass-btn glass-btn-pill glass-btn-sunset">✨ Capture &amp; AI Describe</button>
+            </div>
+          </section>
+
+          <!-- Right Panel (40% width, scrollable) -->
+          <aside class="analyze-right glass-panel" aria-label="Analysis Results">
+            <div class="result-header">
+              <div class="confidence-ring-wrap">
+                <svg class="confidence-ring" viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Detection Confidence">
+                  <defs>
+                    <linearGradient id="amberRingGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#ff8c42" />
+                      <stop offset="100%" stop-color="#e6713a" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="60" cy="60" r="50"></circle>
+                  <circle class="ring-progress" id="confidenceRingCircle" cx="60" cy="60" r="50" stroke="url(#amberRingGradient)"></circle>
+                </svg>
+                <span class="confidence-value" id="confidenceValue">0%</span>
+              </div>
+
+              <div class="result-title-group">
+                <span class="result-kicker" id="activeModeLabel">Object Mode</span>
+                <h1 class="object-label" id="objectLabel">Awaiting Input</h1>
+              </div>
+
+              <button type="button" id="voiceReadoutBtn" class="glass-icon-btn" title="Voice Readout" aria-label="Speak analysis results">
+                <span aria-hidden="true">🔊</span>
+              </button>
+            </div>
+
+            <section class="analysis-section glass-subpanel" id="sceneDescriptionSection">
+              <h2 class="section-heading">AI Scene &amp; Subject Description</h2>
+              <p class="section-body" id="sceneDescriptionText">Point the webcam at a subject or upload an image and press Capture &amp; Deep Analyze to generate a scene description.</p>
+            </section>
+
+            <section class="analysis-section glass-subpanel" id="colorsSection">
+              <h2 class="section-heading">Object-Specific Colours</h2>
+              <div class="color-pills" id="colorPillsList">
+                <div class="color-pill">
+                  <span class="color-dot"></span>
+                  <span class="color-name">No colours sampled</span>
+                  <span class="color-hex">—</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="analysis-section glass-subpanel" id="extractedTextSection" hidden>
+              <div class="section-heading-row">
+                <h2 class="section-heading">Extracted Text</h2>
+                <button type="button" id="copyExtractedTextBtn" class="glass-chip-btn">Copy</button>
+              </div>
+              <pre class="extracted-text-box" id="extractedTextContent"></pre>
+            </section>
+
+            <section class="analysis-section glass-subpanel" id="faceMatchSection" hidden>
+              <h2 class="section-heading">Face Match</h2>
+              <div class="face-match-list" id="faceMatchList">
+                <div class="face-match-card">
+                  <span class="face-match-name" id="faceMatchName">Unknown</span>
+                  <span class="face-match-confidence glass-pill" id="faceMatchConfidence">0%</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="analysis-section glass-subpanel" id="tagsSection">
+              <h2 class="section-heading">Tags &amp; Insights</h2>
+              <div class="tags-list" id="tagsList">
+                <span class="tag-pill">Ready</span>
+              </div>
+            </section>
+
+            <div class="panel-footer-actions">
+              <button type="button" id="addFaceBtn" class="glass-btn glass-btn-pill">+ Add Face</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="view-settings" class="tab-view" data-view="settings" hidden>
+        <div class="view-container settings-layout">
+          <section class="settings-card glass-panel">
+            <h1 class="view-title">Detection &amp; Vision Settings</h1>
+            <p class="view-subtitle">Tune inference sensitivity and output preferences.</p>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="confidenceThreshold" class="setting-label">Confidence Threshold</label>
+                <p class="setting-desc">Minimum detection score required to render bounding boxes and report objects (0.10 – 1.00).</p>
+              </div>
+              <div class="setting-control slider-control">
+                <input type="range" id="confidenceThreshold" class="glass-slider" min="0.1" max="1.0" step="0.05" value="0.5">
+                <span class="slider-value glass-pill" id="confidenceThresholdValue">0.50</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="autoVoiceToggle" class="setting-label">Automatic Voice Readout</label>
+                <p class="setting-desc">Automatically speak object labels and scene descriptions using the Web Speech API.</p>
+              </div>
+              <div class="setting-control">
+                <input type="checkbox" id="autoVoiceToggle" class="glass-toggle">
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="liveOverlayToggle" class="setting-label">Live Bounding Box Overlay</label>
+                <p class="setting-desc">Draw real-time YOLOv8 bounding boxes over the camera viewport at 30 FPS.</p>
+              </div>
+              <div class="setting-control">
+                <input type="checkbox" id="liveOverlayToggle" class="glass-toggle" checked>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-card glass-panel">
+            <h2 class="section-title">Theme Info</h2>
+            <p class="view-subtitle">Visual surface specification active for this workspace.</p>
+            <div class="info-list">
+              <div class="info-item">
+                <span class="info-key">Preset</span>
+                <span class="info-val">Obsidian Sunset Liquid Glass</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Canvas Background</span>
+                <span class="info-val"><code>#0d0d12</code></span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Ambient Accents</span>
+                <span class="info-val">Amber (<code>#ff8c42</code>) &amp; Violet (<code>#8b5cf6</code>)</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Surface Blur</span>
+                <span class="info-val"><code>blur(40px) saturate(180%)</code></span>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-card glass-panel">
+            <h2 class="section-title">About AI Vision</h2>
+            <p class="section-body">AI Vision combines local Dual-GPU YOLOv8 inference, optical character recognition, dominant color sampling, face matching, and multimodal scene understanding in an installable Progressive Web App.</p>
+            <div class="info-list">
+              <div class="info-item">
+                <span class="info-key">Application</span>
+                <span class="info-val">AI Vision PWA</span>
+              </div>
+              <div class="info-item">
+                <span class="info-key">Hardware Target</span>
+                <span class="info-val" id="aboutHardwareInfo">Dual-GPU: RTX 4050 (CUDA) + iGPU</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- PROFILE VIEW -->
+      <section id="view-profile" class="tab-view" data-view="profile" hidden>
+        <div class="view-container profile-layout">
+          <!-- Auth Forms (shown when logged out) -->
+          <div id="authContainer" class="auth-card glass-panel">
+            <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+              <button type="button" id="showLoginTabBtn" class="auth-tab active" role="tab" aria-selected="true" aria-controls="loginForm">Sign In</button>
+              <button type="button" id="showSignupTabBtn" class="auth-tab" role="tab" aria-selected="false" aria-controls="signupForm">Create Account</button>
+            </div>
+
+            <form id="loginForm" class="auth-form" autocomplete="on">
+              <h1 class="view-title">Sign In</h1>
+              <p class="view-subtitle">Access your saved scans, custom thresholds, and face library.</p>
+
+              <div class="form-field">
+                <label for="loginIdentifier">Username or Email</label>
+                <input type="text" id="loginIdentifier" name="identifier" class="glass-input" placeholder="you@example.com" required>
+              </div>
+
+              <div class="form-field">
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword" name="password" class="glass-input" placeholder="Enter your password" required>
+              </div>
+
+              <p class="form-error" id="loginError" role="alert" hidden></p>
+              <button type="submit" class="glass-btn glass-btn-amber auth-submit-btn">Sign In</button>
+            </form>
+
+            <form id="signupForm" class="auth-form" autocomplete="on" hidden>
+              <h1 class="view-title">Create Account</h1>
+              <p class="view-subtitle">Register a local AI Vision profile to sync scans and preferences.</p>
+
+              <div class="form-field">
+                <label for="signupUsername">Username</label>
+                <input type="text" id="signupUsername" name="username" class="glass-input" placeholder="vision_user" required>
+              </div>
+
+              <div class="form-field">
+                <label for="signupEmail">Email</label>
+                <input type="email" id="signupEmail" name="email" class="glass-input" placeholder="you@example.com" required>
+              </div>
+
+              <div class="form-field">
+                <label for="signupPassword">Password</label>
+                <input type="password" id="signupPassword" name="password" class="glass-input" placeholder="Create a password" minlength="6" required>
+              </div>
+
+              <p class="form-error" id="signupError" role="alert" hidden></p>
+              <button type="submit" class="glass-btn glass-btn-amber auth-submit-btn">Create Account</button>
+            </form>
+          </div>
+
+          <!-- Profile Display (shown when logged in) -->
+          <div id="profileContainer" class="profile-card glass-panel" hidden>
+            <div class="profile-header">
+              <div class="profile-avatar glass-pill" id="profileAvatar" aria-hidden="true">👤</div>
+              <div class="profile-identity">
+                <h1 class="view-title" id="profileUsername">User</h1>
+                <p class="view-subtitle" id="profileEmail">user@example.com</p>
+              </div>
+              <button type="button" id="logoutBtn" class="glass-btn glass-btn-pill">Log Out</button>
+            </div>
+
+            <div class="profile-stats-grid">
+              <div class="stat-card glass-subpanel">
+                <span class="stat-label">Total Scans</span>
+                <strong class="stat-value" id="profileScanCount">0</strong>
+              </div>
+              <div class="stat-card glass-subpanel">
+                <span class="stat-label">Joined Date</span>
+                <strong class="stat-value" id="profileJoinedDate">—</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Floating Glass Dock -->
+    <nav class="bottom-dock glass-pill" aria-label="Analysis Modes">
+      <button type="button" class="dock-btn" data-mode="image" aria-pressed="false" title="Image Mode">
+        <span class="dock-icon" aria-hidden="true">🖼️</span>
+        <span class="dock-label">Image</span>
+      </button>
+      <button type="button" class="dock-btn active" data-mode="object" aria-pressed="true" title="Object Mode">
+        <span class="dock-icon" aria-hidden="true">📦</span>
+        <span class="dock-label">Object</span>
+      </button>
+      <button type="button" class="dock-btn" data-mode="text" aria-pressed="false" title="Text OCR Mode">
+        <span class="dock-icon dock-icon-text" aria-hidden="true">T</span>
+        <span class="dock-label">Text</span>
+      </button>
+      <button type="button" class="dock-btn" data-mode="face" aria-pressed="false" title="Face Recognition Mode">
+        <span class="dock-icon" aria-hidden="true">👤</span>
+        <span class="dock-label">Face</span>
+      </button>
+      <button type="button" class="dock-btn" data-mode="color" aria-pressed="false" title="Color Analysis Mode">
+        <span class="dock-icon" aria-hidden="true">🎨</span>
+        <span class="dock-label">Color</span>
+      </button>
+      <button type="button" class="dock-btn" data-mode="webcam" aria-pressed="false" title="Webcam Live Mode">
+        <span class="dock-icon" aria-hidden="true">📹</span>
+        <span class="dock-label">Webcam</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Add Face Modal -->
+  <div id="addFaceModal" class="glass-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="addFaceModalTitle" hidden>
+    <div class="glass-modal glass-panel">
+      <div class="modal-header">
+        <h2 id="addFaceModalTitle" class="section-title">Enroll New Face</h2>
+        <button type="button" id="closeAddFaceModalBtn" class="glass-icon-btn" aria-label="Close modal">✕</button>
+      </div>
+      <form id="addFaceForm" class="modal-form">
+        <div class="form-field">
+          <label for="faceNameInput">Person Name</label>
+          <input type="text" id="faceNameInput" name="name" class="glass-input" placeholder="e.g. Alex Morgan" required>
+        </div>
+        <div class="form-field">
+          <label for="faceFileInput">Face Photo (optional if capturing live frame)</label>
+          <input type="file" id="faceFileInput" name="image" class="glass-input" accept="image/*">
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelAddFaceBtn" class="glass-btn">Cancel</button>
+          <button type="submit" class="glass-btn glass-btn-amber">Save Face</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="js/app.js" defer></script>
+</body>
+</html>

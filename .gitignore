@@ -1,0 +1,16 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+uploads/*
+!uploads/.gitkeep
+known_faces/*
+!known_faces/.gitkeep
+vision.db
+*.pt
+*.onnx
+node_modules/
+.DS_Store
+Thumbs.db
